@@ -44,6 +44,19 @@ and probe 2 is **Meat**. Choose *Probe 1 = Meat, Probe 2 = Ambient* if yours are
 sensors are renamed immediately. An entity only takes a new entity ID when it is first created; to
 rename existing IDs, use the entity's settings in Home Assistant.
 
+## Connection alerts
+
+The integration does not send notifications itself, because it cannot know where you want them. A
+ready-made blueprint sends one when the thermometer connects (a reminder to check the grill) and one
+when the connection is lost for a couple of minutes:
+
+[![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FPaleFlyer%2FThermopro_TP920W%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fthermopro_tp920%2Fconnection_alerts.yaml)
+
+Pick your notify action (any notify service or script; it can use `{{ title }}` and `{{ message }}`).
+Optional: the **Grill** selector so the grill name is in the message, and the **Bluetooth connection**
+switch so turning it off on purpose does not count as a disconnect. Home Assistant restarts while the
+thermometer is on will send a connect alert once the connection is re-established.
+
 ## Important: one connection at a time
 
 The thermometer accepts a single Bluetooth client. While Home Assistant is connected,

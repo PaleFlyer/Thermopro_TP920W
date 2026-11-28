@@ -156,6 +156,42 @@ script:
                   channel: "{{ 'alarm_stream' if (loud | default(false)) else 'cook_alerts' }}"
 
 automation:
+  # EDIT: binary_sensor.thermopro_tp920_adb7_connected is your thermometer's Connected sensor.
+  - id: cook_thermometer_connected
+    alias: "Cook: thermometer connected"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.thermopro_tp920_adb7_connected
+        from: "off"
+        to: "on"
+    actions:
+      - action: script.cook_notify
+        data:
+          title: "Thermometer connected"
+          tag: connection
+          message: Check the grill selection and probes before you start the cook.
+
+  - id: cook_thermometer_lost
+    alias: "Cook: thermometer lost"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.thermopro_tp920_adb7_connected
+        from: "on"
+        to: "off"
+        for: "00:02:00"
+    conditions:
+      # Not when you released it on purpose for the phone app.
+      - condition: state
+        entity_id: switch.thermopro_tp920_adb7_bluetooth_connection
+        state: "on"
+    actions:
+      - action: script.cook_notify
+        data:
+          title: "Thermometer disconnected"
+          tag: connection
+          loud: true
+          message: Lost the connection. It may be off, out of range, or out of battery.
+
   - id: cook_flameout_alert
     alias: "Cook: flameout alert"
     mode: single

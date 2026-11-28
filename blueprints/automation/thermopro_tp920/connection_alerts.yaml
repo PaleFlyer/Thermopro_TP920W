@@ -1,0 +1,108 @@
+blueprint:
+  name: ThermoPro TP920 connection alerts
+  description: >
+    Sends a notification when Home Assistant connects to the thermometer (a reminder to
+    pick the grill and probe roles) and another when the connection is lost for a while
+    (switched off, out of Bluetooth range, or the battery died mid-cook).
+
+    Your notification action can use the variables `title` and `message`, for example
+    `notify.mobile_app_<your_phone>` with data `title: "{{ title }}"` and
+    `message: "{{ message }}"`.
+  domain: automation
+  source_url: https://github.com/PaleFlyer/Thermopro_TP920W/blob/main/blueprints/automation/thermopro_tp920/connection_alerts.yaml
+  input:
+    connected:
+      name: Connected sensor
+      description: The thermometer's "Connected" binary sensor.
+      selector:
+        entity:
+          filter:
+            - integration: thermopro_tp920
+              domain: binary_sensor
+    notify_action:
+      name: Notification action
+      description: What to run for each alert. The variables `title` and `message` are available.
+      selector:
+        action: {}
+    grill_select:
+      name: Grill selector (optional)
+      description: If you named grills, the current grill is included in the messages.
+      default: ""
+      selector:
+        entity:
+          filter:
+            - integration: thermopro_tp920
+              domain: select
+    connection_switch:
+      name: Bluetooth connection switch (optional)
+      description: >
+        When set, no disconnect alert is sent while this switch is off (you released the
+        thermometer on purpose so the phone app can use it).
+      default: ""
+      selector:
+        entity:
+          filter:
+            - integration: thermopro_tp920
+              domain: switch
+    alert_on_connect:
+      name: Alert on connect
+      default: true
+      selector:
+        boolean: {}
+    alert_on_disconnect:
+      name: Alert on disconnect
+      default: true
+      selector:
+        boolean: {}
+    disconnect_delay:
+      name: Disconnect delay
+      description: Only alert if the connection stays down this long, so short drops do not notify.
+      default:
+        minutes: 2
+      selector:
+        duration: {}
+
+mode: queued
+max_exceeded: silent
+
+variables:
+  grill_entity: !input grill_select
+  switch_entity: !input connection_switch
+  alert_on_connect: !input alert_on_connect
+  alert_on_disconnect: !input alert_on_disconnect
+  grill_text: >
+    {% if grill_entity != '' and states(grill_entity) not in ['unknown', 'unavailable'] %}
+    {{ ' on ' ~ states(grill_entity) }}{% endif %}
+
+triggers:
+  - trigger: state
+    entity_id: !input connected
+    from: "off"
+    to: "on"
+    id: connected
+  - trigger: state
+    entity_id: !input connected
+    from: "on"
+    to: "off"
+    for: !input disconnect_delay
+    id: disconnected
+
+conditions:
+  - condition: template
+    value_template: >
+      {{ (trigger.id == 'connected' and alert_on_connect)
+         or (trigger.id == 'disconnected' and alert_on_disconnect
+             and (switch_entity == '' or is_state(switch_entity, 'on'))) }}
+
+actions:
+  - variables:
+      title: >
+        {{ 'Thermometer connected' if trigger.id == 'connected' else 'Thermometer disconnected' }}
+      message: >
+        {% if trigger.id == 'connected' %}
+        Connected{{ grill_text | trim }}. Check the grill and probe roles before you start the cook.
+        {% else %}
+        Lost the connection{{ grill_text | trim }}. It may be switched off, out of Bluetooth range,
+        or out of battery. Check the thermometer.
+        {% endif %}
+  - sequence: !input notify_action
