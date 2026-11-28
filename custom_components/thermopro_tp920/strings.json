@@ -22,10 +22,20 @@
   "options": {
     "step": {
       "init": {
-        "description": "Applied the next time Home Assistant connects to the thermometer.",
+        "description": "Display unit is applied the next time Home Assistant connects to the thermometer. Probe roles rename the sensors right away.",
         "data": {
-          "fahrenheit_display": "Show °F on the thermometer's own display (off for °C)"
+          "fahrenheit_display": "Show °F on the thermometer's own display (off for °C)",
+          "probe_roles": "What the probes measure"
         }
+      }
+    }
+  },
+  "selector": {
+    "probe_roles": {
+      "options": {
+        "ambient_meat": "Probe 1 = Ambient, Probe 2 = Meat",
+        "meat_ambient": "Probe 1 = Meat, Probe 2 = Ambient",
+        "both_meat": "Both probes are Meat (Meat 1 and Meat 2)"
       }
     }
   }

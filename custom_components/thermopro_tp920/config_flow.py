@@ -21,13 +21,20 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import callback
-from homeassistant.helpers.selector import BooleanSelector
+from homeassistant.helpers.selector import (
+    BooleanSelector,
+    SelectSelector,
+    SelectSelectorConfig,
+)
 
 from .const import (
     ADVERTISED_NAME_PREFIXES,
     CONF_FAHRENHEIT_DISPLAY,
+    CONF_PROBE_ROLES,
     DEFAULT_FAHRENHEIT_DISPLAY,
+    DEFAULT_PROBE_ROLES,
     DOMAIN,
+    PROBE_ROLES,
 )
 
 
@@ -126,13 +133,21 @@ class TP920OptionsFlow(OptionsFlow):
         current = self.config_entry.options.get(
             CONF_FAHRENHEIT_DISPLAY, DEFAULT_FAHRENHEIT_DISPLAY
         )
+        roles = self.config_entry.options.get(CONF_PROBE_ROLES, DEFAULT_PROBE_ROLES)
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
                 {
                     vol.Required(
                         CONF_FAHRENHEIT_DISPLAY, default=current
-                    ): BooleanSelector()
+                    ): BooleanSelector(),
+                    vol.Required(CONF_PROBE_ROLES, default=roles): SelectSelector(
+                        SelectSelectorConfig(
+                            options=list(PROBE_ROLES),
+                            translation_key=CONF_PROBE_ROLES,
+                            mode="dropdown",
+                        )
+                    ),
                 }
             ),
         )

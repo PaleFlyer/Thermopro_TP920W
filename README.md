@@ -21,14 +21,20 @@ ThermoPro app. However only the TP920W is tested.
 
 | Entity | Notes |
 |---|---|
-| `sensor` **Probe 1**, **Probe 2** | °C natively (Home Assistant shows your unit system), 0.1° resolution. The thermometer's own screen only shows whole degrees. Unknown when a probe is unplugged. |
+| `sensor` **Ambient** and **Meat** (by default) | °C natively (Home Assistant shows your unit system), 0.1° resolution. The thermometer's own screen only shows whole degrees. Unknown when a probe is unplugged. |
 | `sensor` **Battery** | Diagnostic, %. |
 | `binary_sensor` **Connected** | Diagnostic. Always available, so it works in automations. |
 | `switch` **Bluetooth connection** | Turn **off** to release the thermometer so the phone app can connect. |
 
 Entity IDs are built from the device name, which defaults to `ThermoPro TP920 <last 4 hex of the MAC>`,
-for example `sensor.thermopro_tp920_adb7_probe_1`. Probes are not labelled "meat" or "ambient"
-because the app lets you assign either role to either probe.
+for example `sensor.thermopro_tp920_adb7_probe_1`. Entity IDs keep the
+`probe_1` / `probe_2` suffix even though the sensors are named by role, so they never change.
+
+**Probe roles** (Configure on the device): by default probe 1 is **Ambient** (clipped near the food)
+and probe 2 is **Meat**. Choose *Probe 1 = Meat, Probe 2 = Ambient* if yours are the other way round, or
+*Both probes are Meat* to get **Meat 1** and **Meat 2** (for example two cuts in one cook). The
+sensors are renamed immediately. An entity only takes a new entity ID when it is first created; to
+rename existing IDs, use the entity's settings in Home Assistant.
 
 ## Important: one connection at a time
 

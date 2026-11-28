@@ -15,6 +15,7 @@ from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import CONF_PROBE_ROLES, DEFAULT_PROBE_ROLES, probe_names
 from .coordinator import TP920ConfigEntry, TP920Coordinator
 from .entity import TP920Entity
 from .protocol import Reading
@@ -64,8 +65,11 @@ async def async_setup_entry(
 ) -> None:
     """Set up the sensors."""
     coordinator = entry.runtime_data
+    names = probe_names(entry.options.get(CONF_PROBE_ROLES, DEFAULT_PROBE_ROLES))
+    probe_name = {"probe_1": names[0], "probe_2": names[1]}
     async_add_entities(
-        TP920Sensor(coordinator, description) for description in SENSORS
+        TP920Sensor(coordinator, description, probe_name.get(description.key))
+        for description in SENSORS
     )
 
 
@@ -75,10 +79,16 @@ class TP920Sensor(TP920Entity, SensorEntity):
     entity_description: TP920SensorDescription
 
     def __init__(
-        self, coordinator: TP920Coordinator, description: TP920SensorDescription
+        self,
+        coordinator: TP920Coordinator,
+        description: TP920SensorDescription,
+        name: str | None = None,
     ) -> None:
         super().__init__(coordinator, description.key)
         self.entity_description = description
+        if name is not None:
+            # The name follows the probe-role option; unique IDs stay per probe.
+            self._attr_name = name
 
     @property
     def native_value(self) -> float | int | None:
