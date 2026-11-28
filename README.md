@@ -30,6 +30,14 @@ Entity IDs are built from the device name, which defaults to `ThermoPro TP920 <l
 for example `sensor.thermopro_tp920_adb7_probe_1`. Entity IDs keep the
 `probe_1` / `probe_2` suffix even though the sensors are named by role, so they never change.
 
+**Grills** (optional): if you use the thermometer on more than one grill or smoker, name them when
+you add the device (one per line or comma separated, up to 8) or later under Configure. You then get a
+**Grill** selector on the device and separate sensors per grill, for example **Smoker Meat** and
+**Pit Boss Ambient**. Pick the grill before a cook: only that grill's sensors are available, the others
+show a clean gap, so each grill keeps its own history and long-term statistics. The plain **Ambient** /
+**Meat** sensors always show the live probes. Renaming a grill creates new sensors (and a new history);
+removed grills have their sensors deleted. Leave the list empty to skip all of this.
+
 **Probe roles** (Configure on the device): by default probe 1 is **Ambient** (clipped near the food)
 and probe 2 is **Meat**. Choose *Probe 1 = Meat, Probe 2 = Ambient* if yours are the other way round, or
 *Both probes are Meat* to get **Meat 1** and **Meat 2** (for example two cuts in one cook). The

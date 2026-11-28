@@ -15,7 +15,7 @@ from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import CONF_PROBE_ROLES, DEFAULT_PROBE_ROLES, probe_names
+from .const import CONF_PROBE_ROLES, DEFAULT_PROBE_ROLES, grill_slug, probe_names
 from .coordinator import TP920ConfigEntry, TP920Coordinator
 from .entity import TP920Entity
 from .protocol import Reading
@@ -67,10 +67,22 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     names = probe_names(entry.options.get(CONF_PROBE_ROLES, DEFAULT_PROBE_ROLES))
     probe_name = {"probe_1": names[0], "probe_2": names[1]}
-    async_add_entities(
+    entities: list[TP920Sensor] = [
         TP920Sensor(coordinator, description, probe_name.get(description.key))
         for description in SENSORS
-    )
+    ]
+    probe_sensors = [d for d in SENSORS if d.key in probe_name]
+    for grill in coordinator.grills:
+        for description in probe_sensors:
+            entities.append(
+                TP920GrillSensor(
+                    coordinator,
+                    description,
+                    f"{grill} {probe_name[description.key]}",
+                    grill,
+                )
+            )
+    async_add_entities(entities)
 
 
 class TP920Sensor(TP920Entity, SensorEntity):
@@ -96,3 +108,29 @@ class TP920Sensor(TP920Entity, SensorEntity):
         if reading is None:
             return None
         return self.entity_description.value_fn(reading)
+
+
+class TP920GrillSensor(TP920Sensor):
+    """A probe reading that only exists while its grill is the selected one.
+
+    Each grill gets its own entities, so Home Assistant's history and long-term
+    statistics for "Smoker Meat" never mix with the other grills. While another
+    grill is selected the sensor is unavailable, which leaves a clean gap.
+    """
+
+    def __init__(
+        self,
+        coordinator: TP920Coordinator,
+        description: TP920SensorDescription,
+        name: str,
+        grill: str,
+    ) -> None:
+        super().__init__(coordinator, description, name)
+        self._grill = grill
+        self._attr_unique_id = (
+            f"{coordinator.address}_grill_{grill_slug(grill)}_{description.key}"
+        )
+
+    @property
+    def available(self) -> bool:
+        return self.coordinator.connected and self.coordinator.selected_grill == self._grill

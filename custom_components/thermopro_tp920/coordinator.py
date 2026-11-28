@@ -43,12 +43,15 @@ class TP920Coordinator:
         entry: TP920ConfigEntry,
         address: str,
         fahrenheit_display: bool,
+        grills: tuple[str, ...] = (),
     ) -> None:
         self.hass = hass
         self.entry = entry
         self.address = address
         self.name = entry.title
         self.fahrenheit_display = fahrenheit_display
+        self.grills = tuple(grills)
+        self.selected_grill: str | None = self.grills[0] if self.grills else None
         self.data: Reading | None = None
         self.connected = False
         self.enabled = True
@@ -103,6 +106,14 @@ class TP920Coordinator:
             self._async_schedule_connect()
             return
         await self._async_drop_connection()
+
+    @callback
+    def async_select_grill(self, grill: str) -> None:
+        """Choose which grill the thermometer is currently being used on."""
+        if grill not in self.grills or grill == self.selected_grill:
+            return
+        self.selected_grill = grill
+        self._async_notify()
 
     @callback
     def _async_notify(self) -> None:

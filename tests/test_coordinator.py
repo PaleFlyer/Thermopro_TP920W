@@ -53,6 +53,24 @@ class CoordinatorTests(unittest.IsolatedAsyncioTestCase):
     def _count(self):
         self.updates += 1
 
+    def test_grill_selection(self):
+        coordinator = coordinator_module.TP920Coordinator(
+            object(), self.entry, ADDRESS, True, ("Smoker", "Pit Boss")
+        )
+        updates = []
+        coordinator.async_add_listener(lambda: updates.append(1))
+        self.assertEqual(coordinator.selected_grill, "Smoker")
+        coordinator.async_select_grill("Pit Boss")
+        self.assertEqual(coordinator.selected_grill, "Pit Boss")
+        coordinator.async_select_grill("Pit Boss")  # no change, no update
+        coordinator.async_select_grill("Unknown")  # ignored
+        self.assertEqual(coordinator.selected_grill, "Pit Boss")
+        self.assertEqual(len(updates), 1)
+
+    def test_no_grills_by_default(self):
+        self.assertIsNone(self.coordinator.selected_grill)
+        self.assertEqual(self.coordinator.grills, ())
+
     async def start(self):
         self.coordinator.async_start()
         await self.entry.settle()

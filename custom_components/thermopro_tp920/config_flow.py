@@ -25,16 +25,20 @@ from homeassistant.helpers.selector import (
     BooleanSelector,
     SelectSelector,
     SelectSelectorConfig,
+    TextSelector,
+    TextSelectorConfig,
 )
 
 from .const import (
     ADVERTISED_NAME_PREFIXES,
     CONF_FAHRENHEIT_DISPLAY,
+    CONF_GRILLS,
     CONF_PROBE_ROLES,
     DEFAULT_FAHRENHEIT_DISPLAY,
     DEFAULT_PROBE_ROLES,
     DOMAIN,
     PROBE_ROLES,
+    parse_grills,
 )
 
 
@@ -55,6 +59,7 @@ class TP920ConfigFlow(ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         self._discovery_info: BluetoothServiceInfoBleak | None = None
         self._discovered_devices: dict[str, str] = {}
+        self._title_text = ""
 
     async def async_step_bluetooth(
         self, discovery_info: BluetoothServiceInfoBleak
@@ -74,13 +79,35 @@ class TP920ConfigFlow(ConfigFlow, domain=DOMAIN):
         assert self._discovery_info is not None
         title = _title(self._discovery_info)
         if user_input is not None:
-            return self.async_create_entry(title=title, data={})
+            self._title_text = title
+            return await self.async_step_grills()
 
         self._set_confirm_only()
         placeholders = {"name": title}
         self.context["title_placeholders"] = placeholders
         return self.async_show_form(
             step_id="bluetooth_confirm", description_placeholders=placeholders
+        )
+
+    async def async_step_grills(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Optionally name the grills the thermometer is used on."""
+        if user_input is not None:
+            return self.async_create_entry(
+                title=self._title_text,
+                data={},
+                options={CONF_GRILLS: parse_grills(user_input.get(CONF_GRILLS))},
+            )
+        return self.async_show_form(
+            step_id="grills",
+            data_schema=vol.Schema(
+                {
+                    vol.Optional(CONF_GRILLS, default=""): TextSelector(
+                        TextSelectorConfig(multiline=True)
+                    )
+                }
+            ),
         )
 
     async def async_step_user(
@@ -91,9 +118,8 @@ class TP920ConfigFlow(ConfigFlow, domain=DOMAIN):
             address = user_input[CONF_ADDRESS]
             await self.async_set_unique_id(address, raise_on_progress=False)
             self._abort_if_unique_id_configured()
-            return self.async_create_entry(
-                title=self._discovered_devices[address], data={}
-            )
+            self._title_text = self._discovered_devices[address]
+            return await self.async_step_grills()
 
         current_addresses = self._async_current_ids(include_ignore=False)
         for discovery_info in async_discovered_service_info(self.hass, True):
@@ -128,12 +154,14 @@ class TP920OptionsFlow(OptionsFlow):
     ) -> ConfigFlowResult:
         """Manage the options."""
         if user_input is not None:
+            user_input[CONF_GRILLS] = parse_grills(user_input.get(CONF_GRILLS))
             return self.async_create_entry(data=user_input)
 
         current = self.config_entry.options.get(
             CONF_FAHRENHEIT_DISPLAY, DEFAULT_FAHRENHEIT_DISPLAY
         )
         roles = self.config_entry.options.get(CONF_PROBE_ROLES, DEFAULT_PROBE_ROLES)
+        grills = "\n".join(parse_grills(self.config_entry.options.get(CONF_GRILLS)))
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
@@ -141,6 +169,9 @@ class TP920OptionsFlow(OptionsFlow):
                     vol.Required(
                         CONF_FAHRENHEIT_DISPLAY, default=current
                     ): BooleanSelector(),
+                    vol.Optional(CONF_GRILLS, default=grills): TextSelector(
+                        TextSelectorConfig(multiline=True)
+                    ),
                     vol.Required(CONF_PROBE_ROLES, default=roles): SelectSelector(
                         SelectSelectorConfig(
                             options=list(PROBE_ROLES),
